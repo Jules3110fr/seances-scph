@@ -1,0 +1,61 @@
+# Déploiement automatique sur GitHub Pages à chaque mise à jour de la branche "main".
+# Désactivé si la variable de dépôt DEPLOY_TARGET vaut "cloudflare" (voir README).
+name: Déployer sur GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: ${{ vars.DEPLOY_TARGET != 'cloudflare' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Construire l'application
+        run: npm run build
+        env:
+          # Clés publiques (la clé "anon" est faite pour être publique ; la sécurité repose sur les règles RLS).
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # Sous-dossier GitHub Pages : "/nom-du-depot/". Avec un domaine personnalisé, créer la
+          # variable de dépôt VITE_BASE = "/".
+          VITE_BASE: ${{ vars.VITE_BASE || format('/{0}/', github.event.repository.name) }}
+
+      # GitHub Pages n'a pas de "repli SPA" : une copie de index.html en 404.html permet
+      # d'ouvrir directement un lien comme /c/u13-feminines.
+      - name: Repli pour les liens directs
+        run: cp dist/index.html dist/404.html
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

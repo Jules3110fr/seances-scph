@@ -1,0 +1,25 @@
+{
+  "name": "seances-scph-jeunes",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Séances SCPH Jeunes - PWA de partage de séances d'entraînement (SC Parthenay Handball)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "pdfjs-dist": "^4.10.38",
+    "preact": "^10.24.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.9.0",
+    "@types/node": "^22.20.7",
+    "typescript": "^5.6.0",
+    "vite": "^5.4.0",
+    "vite-plugin-pwa": "^0.21.0"
+  }
+}

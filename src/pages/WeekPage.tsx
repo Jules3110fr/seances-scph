@@ -1,0 +1,217 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { api } from '../lib/api';
+import { useAsync } from '../lib/async';
+import { useAuth } from '../lib/auth';
+import { absoluteUrl, navigate } from '../lib/router';
+import { shareLink } from '../lib/share';
+import { toast } from '../lib/toast';
+import type { Session } from '../lib/types';
+import { prepareFile } from '../lib/upload';
+import { ISO_RE, formatRange, mondayOf, slugify, weekInfo, weeksOfSeason } from '../lib/weeks';
+import { FileCard } from '../components/FileCard';
+import { ErrorBox, Header, Icon, Link, Spinner } from '../components/ui';
+
+export function WeekPage({ slug, week }: { slug: string; week: string }) {
+  const auth = useAuth();
+  const valid = ISO_RE.test(week) && !Number.isNaN(Date.parse(week));
+  const weekStart = valid ? mondayOf(week) : '';
+  const info = valid ? weekInfo(weekStart) : null;
+
+  const base = useAsync(async () => {
+    const [categories, seasons] = await Promise.all([api.listCategories(), api.listSeasons()]);
+    return { category: categories.find((c) => c.slug === slug) ?? null, seasons };
+  }, [slug]);
+  const category = base.data?.category ?? null;
+
+  const data = useAsync(
+    async () => (category && info ? api.getWeek(category.id, weekStart) : { sessions: [] as Session[], isOff: false }),
+    [category?.id, weekStart],
+  );
+
+  const [busy, setBusy] = useState(false);
+  const [applyAll, setApplyAll] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const replaceInput = useRef<HTMLInputElement>(null);
+  const replaceTarget = useRef<Session | null>(null);
+
+  useEffect(() => {
+    if (category) document.title = `${category.name} — ${formatRange(weekStart)}`;
+    return () => {
+      document.title = 'Séances jeunes — SCPH';
+    };
+  }, [category?.name, weekStart]);
+
+  if (base.loading) return (<><Header title="Chargement…" back={`/c/${slug}`} /><Spinner /></>);
+  if (base.error) return (<><Header title="Erreur" back="/" /><main class="page"><ErrorBox message={base.error} onRetry={base.reload} /></main></>);
+  if (!category)
+    return (
+      <>
+        <Header title="Catégorie introuvable" back="/" />
+        <main class="page"><div class="notice"><p>Ce lien ne correspond à aucune catégorie.</p><Link to="/" class="btn btn-primary">Retour à l’accueil</Link></div></main>
+      </>
+    );
+  if (!info)
+    return (
+      <>
+        <Header title={category.name} back={`/c/${slug}`} />
+        <main class="page">
+          <div class="notice">
+            <p>Cette semaine est en dehors de la saison (septembre à juin).</p>
+            <Link to={`/c/${slug}`} class="btn btn-primary">Voir toutes les semaines</Link>
+          </div>
+        </main>
+      </>
+    );
+
+  const weeks = weeksOfSeason(info.startYear);
+  const idx = weeks.findIndex((w) => w.weekStart === weekStart);
+  const prev = weeks[idx - 1]?.weekStart;
+  const next = weeks[idx + 1]?.weekStart;
+  const go = (w?: string) => w && navigate(`/c/${slug}/s/${w}`);
+  const onSwipe = (dir: -1 | 1) => go(dir < 0 ? prev : next);
+
+  const sessions = data.data?.sessions ?? [];
+  const isOff = data.data?.isOff ?? false;
+  const seasonId = base.data?.seasons.find((s) => Number(s.start_date.slice(0, 4)) === info.startYear)?.id ?? null;
+  const filenameBase = `${slugify(category.name)}-${weekStart}`;
+
+  const run = async (fn: () => Promise<void>, okMsg?: string) => {
+    setBusy(true);
+    try {
+      await fn();
+      if (okMsg) toast(okMsg);
+      data.reload();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Une erreur est survenue.', 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addFiles = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const list = Array.from(files);
+    void run(async () => {
+      for (const f of list) await api.addSession(category, weekStart, await prepareFile(f), null);
+    }, list.length > 1 ? `${list.length} fichiers ajoutés` : 'Fichier ajouté');
+  };
+
+  const toggleOff = () => {
+    const target = !isOff;
+    if (applyAll && !window.confirm(`${target ? 'Marquer « Off »' : 'Retirer le statut « Off »'} cette semaine pour TOUTES les catégories ?`)) return;
+    void run(async () => {
+      const cats = applyAll ? (await api.listCategories()).map((c) => c.id) : [category.id];
+      await api.setWeekOff(cats, weekStart, seasonId, target);
+    }, target ? 'Semaine marquée « Off »' : 'Semaine rétablie');
+  };
+
+  const actions = {
+    onRename: (s: Session) => {
+      const t = window.prompt('Titre du fichier (laisser vide pour aucun) :', s.title ?? '');
+      if (t === null) return;
+      void run(() => api.updateSessionTitle(s.id, t.trim()), 'Titre modifié');
+    },
+    onReplace: (s: Session) => {
+      replaceTarget.current = s;
+      replaceInput.current?.click();
+    },
+    onDelete: (s: Session) => {
+      if (!window.confirm('Supprimer définitivement ce fichier ?')) return;
+      void run(() => api.deleteSession(s), 'Fichier supprimé');
+    },
+    onMove: (s: Session, dir: -1 | 1) => {
+      const i = sessions.findIndex((x) => x.id === s.id);
+      const other = sessions[i + dir];
+      if (other) void run(() => api.swapSessions(s, other));
+    },
+  };
+
+  return (
+    <>
+      <Header title={category.name} subtitle={category.subtitle ?? undefined} back={`/c/${slug}`} />
+      <nav class="week-nav" aria-label="Navigation entre les semaines">
+        <button class="icon-btn" disabled={!prev} onClick={() => go(prev)} aria-label="Semaine précédente">
+          <Icon name="prev" />
+        </button>
+        <div class="week-nav-label">
+          <strong>Semaine {info.index}</strong>
+          <span>{formatRange(weekStart)}</span>
+        </div>
+        <button class="icon-btn" onClick={() => void shareLink(`${category.name} — semaine du ${formatRange(weekStart)}`, absoluteUrl(`/c/${slug}/s/${weekStart}`))} aria-label="Partager le lien de cette semaine">
+          <Icon name="share" />
+        </button>
+        <button class="icon-btn" disabled={!next} onClick={() => go(next)} aria-label="Semaine suivante">
+          <Icon name="next" />
+        </button>
+      </nav>
+
+      <main class="page page-week">
+        {auth.admin && (
+          <section class="admin-panel" aria-label="Mode administrateur">
+            <h2>Mode admin</h2>
+            <div class="admin-actions">
+              <button class="btn btn-primary" disabled={busy} onClick={() => fileInput.current?.click()}>
+                <Icon name="upload" size={20} /> Ajouter un fichier
+              </button>
+              <button class="btn" disabled={busy} onClick={() => cameraInput.current?.click()}>
+                <Icon name="camera" size={20} /> Photo
+              </button>
+              <button class={`btn ${isOff ? 'btn-accent' : ''}`} disabled={busy} onClick={toggleOff}>
+                <Icon name="off" size={20} /> {isOff ? 'Retirer « Off »' : 'Marquer « Off »'}
+              </button>
+            </div>
+            <label class="check">
+              <input type="checkbox" checked={applyAll} onChange={(e) => setApplyAll((e.target as HTMLInputElement).checked)} />
+              Appliquer à toutes les catégories (ex. vacances)
+            </label>
+            {busy && <Spinner label="Envoi en cours…" />}
+            <input ref={fileInput} type="file" accept="application/pdf,image/*" multiple hidden onChange={(e) => { addFiles((e.target as HTMLInputElement).files); (e.target as HTMLInputElement).value = ''; }} />
+            <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { addFiles((e.target as HTMLInputElement).files); (e.target as HTMLInputElement).value = ''; }} />
+            <input
+              ref={replaceInput}
+              type="file"
+              accept="application/pdf,image/*"
+              hidden
+              onChange={(e) => {
+                const input = e.target as HTMLInputElement;
+                const f = input.files?.[0];
+                const target = replaceTarget.current;
+                input.value = '';
+                if (f && target) void run(async () => api.replaceSessionFile(target, category, await prepareFile(f)), 'Fichier remplacé');
+              }}
+            />
+          </section>
+        )}
+
+        {data.loading && <Spinner />}
+        {data.error && <ErrorBox message={data.error} onRetry={data.reload} />}
+
+        {!data.loading && !data.error && isOff && (
+          <div class="notice notice-off" role="status">
+            <Icon name="off" size={36} />
+            <h2>Pas d’entraînement cette semaine</h2>
+            <p>Semaine {info.index} — {formatRange(weekStart)}</p>
+          </div>
+        )}
+
+        {!data.loading && !data.error && !isOff && sessions.length === 0 && (
+          <div class="notice notice-empty" role="status">
+            <Icon name="doc" size={36} />
+            <h2>Séance pas encore publiée</h2>
+            <p>Reviens un peu plus tard : elle apparaîtra ici dès qu’elle sera en ligne.</p>
+          </div>
+        )}
+
+        {!data.error && (!isOff || auth.admin) &&
+          sessions.map((s, i) => (
+            <FileCard key={s.id} session={s} index={i} total={sessions.length} filenameBase={filenameBase} onSwipe={onSwipe} actions={actions} dimmed={isOff} />
+          ))}
+
+        <p class="muted center small">Astuce : balaie vers la gauche ou la droite pour changer de semaine.</p>
+        <div class="spacer" />
+      </main>
+    </>
+  );
+}
+
