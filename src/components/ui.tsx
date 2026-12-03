@@ -4,7 +4,8 @@ import { useToasts } from '../lib/toast';
 
 type IconName =
   | 'back' | 'doc' | 'image' | 'download' | 'share' | 'prev' | 'next' | 'plus' | 'minus' | 'camera' | 'trash'
-  | 'up' | 'down' | 'edit' | 'replace' | 'off' | 'upload' | 'logout' | 'check';
+  | 'up' | 'down' | 'edit' | 'replace' | 'off' | 'upload' | 'logout' | 'check'
+  | 'info' | 'help' | 'calendar' | 'close' | 'arrow' | 'list' | 'whistle';
 
 const PATHS: Record<IconName, string> = {
   back: 'M15 5l-7 7 7 7',
@@ -26,6 +27,13 @@ const PATHS: Record<IconName, string> = {
   upload: 'M12 16V5M8 9l4-4 4 4M5 15v5h14v-5',
   logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
   check: 'M5 12l5 5 9-10',
+  info: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7.5h.01',
+  help: 'M12 3a9 9 0 100 18 9 9 0 000-18zM9.5 9.5a2.5 2.5 0 114 2c-1 .6-1.5 1.2-1.5 2.5M12 17h.01',
+  calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3',
+  close: 'M6 6l12 12M18 6L6 18',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+  list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
+  whistle: 'M3 11a5 5 0 1010 0V9h8V6H8a5 5 0 00-5 5zM8 11h.01',
 };
 
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
@@ -91,7 +99,9 @@ export function Header({
   back,
   right,
   big,
+  accent,
 }: {
+  accent?: string | null;
   title: string;
   subtitle?: string;
   back?: string;
@@ -99,14 +109,16 @@ export function Header({
   big?: boolean;
 }) {
   return (
-    <header class={`app-header${big ? ' app-header-big' : ''}`}>
+    <header class={`app-header${big ? ' app-header-big' : ''}`} style={accent ? { '--accent-cat': accent } : undefined}>
       <div class="app-header-row">
         {back ? (
           <Link to={back} class="icon-btn icon-btn-light" aria-label="Retour">
             <Icon name="back" />
           </Link>
         ) : (
-          <img class="header-logo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="Écusson SCPH" width={big ? 56 : 36} height={big ? 64 : 42} />
+          <Link to="/" class="header-logo-link" aria-label="Accueil">
+            <img class="header-logo" src={`${import.meta.env.BASE_URL}logo-192.png`} alt="Logo SC Parthenay Handball" width={big ? 72 : 40} height={big ? 73 : 40} />
+          </Link>
         )}
         <div class="app-header-title">
           <h1>{title}</h1>
@@ -117,3 +129,64 @@ export function Header({
     </header>
   );
 }
+
+/** Onglets d'une catégorie : séances de la semaine / fiche de la catégorie. */
+export function CategoryTabs({ slug, active }: { slug: string; active: 'seances' | 'fiche' }) {
+  return (
+    <nav class="tabs" aria-label="Sections de la catégorie">
+      <Link to={`/c/${slug}`} class={`tab${active === 'seances' ? ' tab-active' : ''}`} aria-current={active === 'seances' ? 'page' : undefined}>
+        <Icon name="calendar" size={18} /> Séances
+      </Link>
+      <Link to={`/c/${slug}/fiche`} class={`tab${active === 'fiche' ? ' tab-active' : ''}`} aria-current={active === 'fiche' ? 'page' : undefined}>
+        <Icon name="info" size={18} /> Fiche catégorie
+      </Link>
+    </nav>
+  );
+}
+
+/** Encadré d'aide en étapes, refermable (mémorisé sur l'appareil). */
+export function GuideCard({
+  id,
+  title,
+  steps,
+  open,
+  onClose,
+}: {
+  id: string;
+  title: string;
+  steps: { icon: IconName; title: string; text: ComponentChildren }[];
+  open: boolean;
+  onClose: () => void;
+}) {
+  if (!open) return null;
+  return (
+    <section class="guide" aria-labelledby={`guide-${id}`}>
+      <div class="guide-head">
+        <h2 id={`guide-${id}`}>
+          <Icon name="help" size={20} /> {title}
+        </h2>
+        <button class="icon-btn guide-close" aria-label="Fermer l’aide" onClick={onClose}>
+          <Icon name="close" size={20} />
+        </button>
+      </div>
+      <ol class="guide-steps">
+        {steps.map((s, i) => (
+          <li key={i} class="guide-step" style={{ '--i': i }}>
+            <span class="guide-num" aria-hidden="true">{i + 1}</span>
+            <span class="guide-body">
+              <strong>
+                <Icon name={s.icon} size={18} /> {s.title}
+              </strong>
+              <span>{s.text}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <button class="btn btn-primary btn-small guide-ok" onClick={onClose}>
+        <Icon name="check" size={18} /> J’ai compris
+      </button>
+    </section>
+  );
+}
+
+export type { IconName };

@@ -12,13 +12,13 @@ export default defineConfig({
     preact(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['logo.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.png', 'logo-192.png', 'logo-640.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Séances SCPH Jeunes',
         short_name: 'Séances SCPH',
         description: 'Séances d’entraînement des catégories jeunes du SC Parthenay Handball',
         lang: 'fr',
-        theme_color: '#5B2C83',
+        theme_color: '#66306E',
         background_color: '#FFFFFF',
         display: 'standalone',
         orientation: 'portrait',

@@ -9,10 +9,12 @@ import type { Session } from '../lib/types';
 import { prepareFile } from '../lib/upload';
 import { ISO_RE, formatRange, mondayOf, slugify, weekInfo, weeksOfSeason } from '../lib/weeks';
 import { FileCard } from '../components/FileCard';
-import { ErrorBox, Header, Icon, Link, Spinner } from '../components/ui';
+import { ErrorBox, GuideCard, Header, Icon, Link, Spinner } from '../components/ui';
+import { useGuide } from '../lib/guide';
 
 export function WeekPage({ slug, week }: { slug: string; week: string }) {
   const auth = useAuth();
+  const guide = useGuide('semaine');
   const valid = ISO_RE.test(week) && !Number.isNaN(Date.parse(week));
   const weekStart = valid ? mondayOf(week) : '';
   const info = valid ? weekInfo(weekStart) : null;
@@ -129,7 +131,7 @@ export function WeekPage({ slug, week }: { slug: string; week: string }) {
 
   return (
     <>
-      <Header title={category.name} subtitle={category.subtitle ?? undefined} back={`/c/${slug}`} />
+      <Header title={category.name} subtitle={category.subtitle ?? undefined} back={`/c/${slug}`} accent={category.accent} />
       <nav class="week-nav" aria-label="Navigation entre les semaines">
         <button class="icon-btn" disabled={!prev} onClick={() => go(prev)} aria-label="Semaine précédente">
           <Icon name="prev" />
@@ -147,9 +149,27 @@ export function WeekPage({ slug, week }: { slug: string; week: string }) {
       </nav>
 
       <main class="page page-week">
+        {!auth.admin && sessions.length > 0 && (
+          <GuideCard
+            id="semaine"
+            title="Astuces de lecture"
+            open={guide.open}
+            onClose={guide.hide}
+            steps={[
+              { icon: 'plus', title: 'Zoomer', text: 'Écarte deux doigts sur la séance, ou utilise les boutons + et −.' },
+              { icon: 'next', title: 'Changer de semaine', text: 'Balaie vers la gauche ou la droite, ou utilise les flèches en haut.' },
+              { icon: 'download', title: 'Garder la séance', text: 'Le bouton de téléchargement l’enregistre sur ton téléphone. Les séances déjà ouvertes restent visibles sans réseau.' },
+            ]}
+          />
+        )}
         {auth.admin && (
           <section class="admin-panel" aria-label="Mode administrateur">
             <h2>Mode admin</h2>
+            <p class="small muted admin-help">
+              {sessions.length === 0 && !isOff
+                ? '① Touche « Ajouter un fichier » (PDF ou image) ou « Photo » pour photographier une fiche papier. ② C’est publié aussitôt pour tous les éducateurs.'
+                : 'Ajoute d’autres fichiers, ou utilise les boutons sous chaque fichier pour le renommer, le remplacer ou le supprimer.'}
+            </p>
             <div class="admin-actions">
               <button class="btn btn-primary" disabled={busy} onClick={() => fileInput.current?.click()}>
                 <Icon name="upload" size={20} /> Ajouter un fichier
@@ -208,7 +228,9 @@ export function WeekPage({ slug, week }: { slug: string; week: string }) {
             <FileCard key={s.id} session={s} index={i} total={sessions.length} filenameBase={filenameBase} onSwipe={onSwipe} actions={actions} dimmed={isOff} />
           ))}
 
-        <p class="muted center small">Astuce : balaie vers la gauche ou la droite pour changer de semaine.</p>
+        <p class="muted center small swipe-hint">
+          <Icon name="prev" size={16} /> Balaie pour changer de semaine <Icon name="next" size={16} />
+        </p>
         <div class="spacer" />
       </main>
     </>

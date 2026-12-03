@@ -1,10 +1,10 @@
 // Mode démo : données fictives stockées dans le navigateur (localStorage). Aucun serveur.
 // Actif automatiquement quand VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY sont absentes.
-import type { AuthInfo, Category, Season, Session, WeekStatus, WeekSummary } from '../types';
+import type { AuthInfo, Category, CategoryDoc, Season, Session, WeekStatus, WeekSummary } from '../types';
 import { currentSeasonStartYear, focusWeek, seasonRange, slugify, weeksOfSeason } from '../weeks';
 import type { Api, CategoryInput } from './types';
 
-const KEY = 'scph-demo-v1';
+const KEY = 'scph-demo-v2';
 const AUTH_KEY = 'scph-demo-auth';
 export const DEMO_EMAIL = 'admin@demo.fr';
 export const DEMO_PASSWORD = 'demo';
@@ -14,23 +14,26 @@ interface DemoState {
   seasons: Season[];
   week_status: WeekStatus[];
   sessions: Session[];
+  docs: CategoryDoc[];
 }
 
 const uid = () => crypto.randomUUID();
 
-const SEED_CATEGORIES: [string, string | null, string | null][] = [
-  ['U11 Mixtes 1', 'Mini-hand', '#F59E0B'],
-  ['U11 Mixtes 2', 'Mini-hand', '#FB923C'],
-  ['U13 Féminines', 'Hand à 7 adapté', '#E11D74'],
-  ['U13 Masculins', 'Hand à 7 adapté', '#2563EB'],
-  ['U15 Féminines', null, '#C026D3'],
-  ['U15 Masculins', null, '#0EA5E9'],
-  ['U18 Féminines', null, '#7C3AED'],
-  ['U18 Masculins', null, '#0F766E'],
+// [nom, libellé secondaire, couleur, fiche (exemple fictif de la démo)]
+const SEED_CATEGORIES: [string, string | null, string | null, string | null][] = [
+  ['U9', 'Mini-hand', '#F59E0B', 'Âge : 7 et 8 ans\nFormat de jeu : mini-hand\nEntraînement : mercredi 14 h à 15 h 30\nÉducateur : à compléter'],
+  ['U13 Féminines', 'Hand à 7 adapté', '#E11D74', 'Âge : 11 et 12 ans\nBallon : taille 1\nEntraînements : mardi et jeudi 18 h\nÉducateur : à compléter'],
+  ['U13 Masculins', 'Hand à 7 adapté', '#2563EB', null],
+  ['U15 Féminines', null, '#C026D3', null],
+  ['U15 Masculins', null, '#0EA5E9', null],
+  ['U18 Féminines', null, '#7C3AED', null],
+  ['U18 Masculins', null, '#0F766E', null],
+  ['Handfit', 'Hand santé et bien-être', '#16A34A', 'Public : adultes, tous niveaux\nObjectif : forme et santé par le hand\nSéance : lundi 19 h'],
+  ['Prépa physique', 'Préparation physique', '#DC2626', null],
 ];
 
 function seed(): DemoState {
-  const categories: Category[] = SEED_CATEGORIES.map(([name, subtitle, accent], i) => ({
+  const categories: Category[] = SEED_CATEGORIES.map(([name, subtitle, accent, info], i) => ({
     id: uid(),
     name,
     slug: slugify(name),
@@ -38,6 +41,7 @@ function seed(): DemoState {
     accent,
     subtitle,
     active: true,
+    info,
   }));
   const sy = currentSeasonStartYear();
   const seasons: Season[] = [sy - 1, sy].map((y) => {
@@ -65,7 +69,7 @@ function seed(): DemoState {
     const w = weeks[fi - k]?.weekStart;
     if (!w) continue;
     add(bySlug('u13-feminines'), w, k, k === 0);
-    if (k % 2 === 0) add(bySlug('u11-mixtes-1'), w, k + 1);
+    if (k % 2 === 0) add(bySlug('u9'), w, k + 1);
     if (k !== 2 && k < 6) add(bySlug('u15-masculins'), w, k + 2);
   }
   // Semaine « Off » (vacances) pour toutes les catégories, 3 semaines avant la semaine en cours
@@ -75,13 +79,21 @@ function seed(): DemoState {
   }
   // On retire les séances de cette semaine Off pour rester cohérent
   const kept = sessions.filter((s) => s.week_start !== offWeek);
-  return { categories, seasons, week_status, sessions: kept };
+  const u13 = bySlug('u13-feminines');
+  const docs: CategoryDoc[] = [
+    { id: uid(), category_id: u13.id, kind: 'pdf', file_path: 'demo/seance-demo-2.pdf', title: 'Règles du hand à 7 adapté', sort: 1, created_at: new Date().toISOString() },
+  ];
+  return { categories, seasons, week_status, sessions: kept, docs };
 }
 
 function load(): DemoState {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as DemoState;
+    if (raw) {
+      const st = JSON.parse(raw) as DemoState;
+      st.docs ??= [];
+      return st;
+    }
   } catch {
     /* ignore */
   }
@@ -174,6 +186,10 @@ export function createDemoApi(): Api {
       if (path.startsWith('data:') || path.startsWith('blob:')) return path;
       return import.meta.env.BASE_URL + path;
     },
+    async listDocs(categoryId) {
+      await wait();
+      return load().docs.filter((d) => d.category_id === categoryId).sort((a, b) => a.sort - b.sort);
+    },
 
     async addSession(category, weekStart, file, title) {
       const st = load();
@@ -231,7 +247,10 @@ export function createDemoApi(): Api {
       const st = load();
       if (id) {
         const c = st.categories.find((x) => x.id === id);
-        if (c) Object.assign(c, { name: input.name, accent: input.accent, subtitle: input.subtitle, active: input.active });
+        if (c) {
+          Object.assign(c, { name: input.name, accent: input.accent, subtitle: input.subtitle, active: input.active });
+          if (input.info !== undefined) c.info = input.info;
+        }
       } else {
         st.categories.push({
           id: uid(),
@@ -241,6 +260,7 @@ export function createDemoApi(): Api {
           accent: input.accent,
           subtitle: input.subtitle,
           active: input.active,
+          info: input.info ?? null,
         });
       }
       save(st);
@@ -257,6 +277,38 @@ export function createDemoApi(): Api {
       const r = seasonRange(startYear);
       if (st.seasons.some((s) => s.label === r.label)) throw new Error('Cette saison existe déjà.');
       st.seasons.push({ id: uid(), label: r.label, start_date: r.startDate, end_date: r.endDate });
+      save(st);
+    },
+    async addDoc(category, file, title) {
+      const st = load();
+      const sort = Math.max(0, ...st.docs.filter((d) => d.category_id === category.id).map((d) => d.sort)) + 1;
+      st.docs.push({
+        id: uid(),
+        category_id: category.id,
+        kind: file.kind,
+        file_path: await toDataUrl(file.blob),
+        title: title || file.originalName.replace(/\.[^.]+$/, ''),
+        sort,
+        created_at: new Date().toISOString(),
+      });
+      save(st);
+    },
+    async updateDocTitle(id, title) {
+      const st = load();
+      const d = st.docs.find((x) => x.id === id);
+      if (d) d.title = title || null;
+      save(st);
+    },
+    async swapDocs(a, b) {
+      const st = load();
+      const x = st.docs.find((d) => d.id === a.id);
+      const y = st.docs.find((d) => d.id === b.id);
+      if (x && y) [x.sort, y.sort] = [y.sort, x.sort];
+      save(st);
+    },
+    async deleteDoc(doc) {
+      const st = load();
+      st.docs = st.docs.filter((d) => d.id !== doc.id);
       save(st);
     },
   };

@@ -63,10 +63,35 @@ function Menu() {
       <p class="muted">
         Connecté : <strong>{auth.email}</strong>
       </p>
-      <p>
-        Pour publier une séance, va sur la page d’une catégorie, ouvre la semaine puis touche <strong>« Ajouter un fichier »</strong>. Les outils ci-dessous servent aux imports en masse et aux réglages.
-      </p>
+      <section class="guide guide-static" aria-labelledby="publier">
+        <div class="guide-head">
+          <h2 id="publier">
+            <Icon name="upload" size={20} /> Publier une séance en 3 gestes
+          </h2>
+        </div>
+        <ol class="guide-steps">
+          <li class="guide-step" style={{ '--i': 0 }}>
+            <span class="guide-num" aria-hidden="true">1</span>
+            <span class="guide-body"><strong>Ouvre la catégorie</strong><span>Depuis l’accueil, touche la carte de l’équipe.</span></span>
+          </li>
+          <li class="guide-step" style={{ '--i': 1 }}>
+            <span class="guide-num" aria-hidden="true">2</span>
+            <span class="guide-body"><strong>Touche la semaine</strong><span>La carte « Séance de cette semaine » y mène directement.</span></span>
+          </li>
+          <li class="guide-step" style={{ '--i': 2 }}>
+            <span class="guide-num" aria-hidden="true">3</span>
+            <span class="guide-body"><strong>« Ajouter un fichier » ou « Photo »</strong><span>C’est en ligne aussitôt. Partage ensuite le lien avec l’icône de partage.</span></span>
+          </li>
+        </ol>
+        <p class="small muted">Les caractéristiques et documents d’une équipe se gèrent dans son onglet « Fiche catégorie ».</p>
+      </section>
+      <h2 class="group-title">Outils</h2>
       <ul class="menu-list">
+        <li>
+          <Link to="/fiches" class="menu-item">
+            <Icon name="info" /> <span><strong>Fiches des catégories</strong><small>Caractéristiques et documents de chaque équipe</small></span>
+          </Link>
+        </li>
         <li>
           <Link to="/admin/import" class="menu-item">
             <Icon name="upload" /> <span><strong>Importer des séances</strong><small>Plusieurs fichiers d’un coup, affectés à des semaines</small></span>

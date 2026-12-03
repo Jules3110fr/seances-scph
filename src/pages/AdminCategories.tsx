@@ -16,7 +16,7 @@ interface Draft {
   active: boolean;
 }
 
-const empty: Draft = { id: null, name: '', slug: '', accent: '#5B2C83', hasAccent: false, subtitle: '', active: true };
+const empty: Draft = { id: null, name: '', slug: '', accent: '#66306E', hasAccent: false, subtitle: '', active: true };
 
 export function AdminCategories() {
   const { data, error, loading, reload } = useAsync(() => api.listCategories(), []);
@@ -28,7 +28,7 @@ export function AdminCategories() {
   const list = data ?? [];
 
   const edit = (c: Category) =>
-    setDraft({ id: c.id, name: c.name, slug: c.slug, accent: c.accent || '#5B2C83', hasAccent: !!c.accent, subtitle: c.subtitle ?? '', active: c.active });
+    setDraft({ id: c.id, name: c.name, slug: c.slug, accent: c.accent || '#66306E', hasAccent: !!c.accent, subtitle: c.subtitle ?? '', active: c.active });
 
   const save = async (e: Event) => {
     e.preventDefault();

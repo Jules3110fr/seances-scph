@@ -55,7 +55,8 @@ En démo, l'espace admin est à l'adresse `/admin` (lien aussi dans le bandeau j
    - Clique sur **Create new project** et attends 1 à 2 minutes.
 3. Dans le menu de gauche, ouvre **SQL Editor**, puis **New query**.
 4. Ouvre le fichier `supabase/schema.sql` de ce projet, **copie tout son contenu**, colle-le dans l'éditeur, puis clique sur **Run**.
-   Tu dois voir « Success. No rows returned ». Cela crée les tables, les règles de sécurité, le dossier de stockage des fichiers et les 8 catégories de départ.
+   Tu dois voir « Success. No rows returned ». Cela crée les tables, les règles de sécurité, le dossier de stockage des fichiers et les 9 catégories de départ (U9, U13, U15, U18, Handfit, Prépa physique).
+   *Projet déjà installé avant décembre 2026 : exécute plutôt `supabase/migration-2026-12-fiches.sql` (fiches de catégorie, U9, Handfit, Prépa, suppression des U11).*
 
 ---
 
@@ -156,8 +157,9 @@ Remarque : GitHub désactive les tâches planifiées d'un dépôt public sans au
    - Sur chaque fichier : monter/descendre, **Titre**, **Remplacer**, **Supprimer**.
 3. **Semaine sans entraînement** : ouvre la semaine > **Marquer « Off »**. Coche « Appliquer à toutes les catégories » pour les vacances. Les lecteurs voient aussitôt « Pas d'entraînement cette semaine ».
 4. **Importer les anciennes séances** : `/admin` > **Importer des séances**. Choisis la saison, la catégorie, la première semaine, sélectionne plusieurs fichiers : ils sont affectés à des semaines successives (modifiable ligne par ligne), puis **Envoyer**.
-5. **Catégories** : `/admin` > **Catégories** : ajouter, renommer, réordonner (flèches), masquer, couleur et libellé secondaire. L'adresse (slug) d'une catégorie existante ne change pas, pour ne pas casser les liens déjà partagés.
-6. **Nouvelle saison** : `/admin` > **Saisons** > **Créer la saison 20XX-20YY**. Toutes les semaines (du 1er septembre au 30 juin) sont générées automatiquement. De juillet à août, l'accueil affiche déjà la saison à venir.
+5. **Fiche d'une catégorie** : ouvre la catégorie > onglet **Fiche catégorie** > **Modifier** pour saisir ses caractéristiques (une par ligne, « Libellé : valeur », ex. « Ballon : taille 1 »), et **Ajouter un document** pour joindre des PDF ou images (règlement, planning…). La page `/fiches` regroupe toutes les fiches.
+6. **Catégories** : `/admin` > **Catégories** : ajouter, renommer, réordonner (flèches), masquer, couleur et libellé secondaire. L'adresse (slug) d'une catégorie existante ne change pas, pour ne pas casser les liens déjà partagés.
+7. **Nouvelle saison** : `/admin` > **Saisons** > **Créer la saison 20XX-20YY**. Toutes les semaines (du 1er septembre au 30 juin) sont générées automatiquement. De juillet à août, l'accueil affiche déjà la saison à venir.
 
 Les semaines vont du lundi au dimanche ; la saison commence la semaine du 1er septembre et se termine la semaine du 30 juin.
 
@@ -184,8 +186,9 @@ Le bouton de partage ouvre le menu du téléphone (WhatsApp, SMS, e-mail…). Su
 
 ## 10. Personnaliser (logo, couleurs)
 
-- **Logo / écusson** : remplace le fichier `public/logo.svg` par le vrai logo du club (SVG conseillé). Pour régénérer les icônes d'installation (`pwa-192.png`, `pwa-512.png`, `pwa-maskable-512.png`, `apple-touch-icon.png`), remplace-les aussi par des PNG carrés de mêmes noms et tailles.
-- **Couleurs** : tout est regroupé en haut du fichier `src/styles.css` (bloc `:root`). Change par exemple `--violet`, `--violet-dark`, `--violet-light`, `--accent`. Pense aussi à `theme_color` dans `vite.config.ts` (couleur de la barre du téléphone).
+- **Logo** : le logo du club est dans `assets/logo-scph.png`. Pour le changer, remplace ce fichier (PNG carré à fond transparent, 1000 px ou plus), puis régénère les logos du site et les icônes d'installation : `npm i --no-save sharp` puis `node scripts/make-icons.mjs`.
+- **Animation d'ouverture** : définie en haut du fichier `index.html` (bloc `#splash`). Elle dure environ 2 secondes et se passe d'un simple toucher.
+- **Couleurs** : tout est regroupé en haut du fichier `src/styles.css` (bloc `:root`). Les couleurs actuelles viennent du logo : violet `#66306E`, jaune `#F5DF4D`, gris `#939598`. Pense aussi à `theme_color` dans `vite.config.ts` (couleur de la barre du téléphone).
 
 Après modification, renvoie les fichiers sur GitHub : le site se met à jour tout seul.
 

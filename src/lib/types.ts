@@ -6,6 +6,8 @@ export interface Category {
   accent: string | null;
   subtitle: string | null;
   active: boolean;
+  /** Fiche de la catégorie : une caractéristique par ligne, au format « Libellé : valeur ». */
+  info: string | null;
 }
 
 export interface Season {
@@ -21,6 +23,17 @@ export interface Session {
   id: string;
   category_id: string;
   week_start: string; // lundi, AAAA-MM-JJ
+  kind: FileKind;
+  file_path: string;
+  title: string | null;
+  sort: number;
+  created_at: string;
+}
+
+/** Document joint à la fiche d'une catégorie (règlement, planning, fiche technique...). */
+export interface CategoryDoc {
+  id: string;
+  category_id: string;
   kind: FileKind;
   file_path: string;
   title: string | null;

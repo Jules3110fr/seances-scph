@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Category, Season, Session, WeekSummary } from '../types';
+import type { Category, CategoryDoc, Season, Session, WeekSummary } from '../types';
 import { seasonRange, slugify } from '../weeks';
 import type { Api, CategoryInput } from './types';
 
@@ -19,7 +19,7 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     return !error && !!data;
   }
 
-  async function nextSort(table: 'sessions' | 'categories', filter?: { column: string; value: string }[]): Promise<number> {
+  async function nextSort(table: 'sessions' | 'categories' | 'category_docs', filter?: { column: string; value: string }[]): Promise<number> {
     let q = sb.from(table).select('sort').order('sort', { ascending: false }).limit(1);
     for (const f of filter ?? []) q = q.eq(f.column, f.value);
     const { data } = await q;
@@ -104,6 +104,11 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     fileUrl(path) {
       return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
     },
+    async listDocs(categoryId) {
+      const { data, error } = await sb.from('category_docs').select('*').eq('category_id', categoryId).order('sort').order('created_at');
+      fail(error, 'Chargement des documents');
+      return (data ?? []) as CategoryDoc[];
+    },
 
     async addSession(category, weekStart, file, title) {
       const path = `${category.slug}/${weekStart}/${crypto.randomUUID()}.${file.ext}`;
@@ -167,10 +172,9 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
     },
     async saveCategory(id, input: CategoryInput) {
       if (id) {
-        const { error } = await sb
-          .from('categories')
-          .update({ name: input.name, accent: input.accent, subtitle: input.subtitle, active: input.active })
-          .eq('id', id);
+        const patch: Record<string, unknown> = { name: input.name, accent: input.accent, subtitle: input.subtitle, active: input.active };
+        if (input.info !== undefined) patch.info = input.info;
+        const { error } = await sb.from('categories').update(patch).eq('id', id);
         fail(error, 'Modification de la catégorie');
       } else {
         const sort = await nextSort('categories');
@@ -180,6 +184,7 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
           accent: input.accent,
           subtitle: input.subtitle,
           active: input.active,
+          info: input.info ?? null,
           sort,
         });
         fail(error, 'Création de la catégorie');
@@ -195,6 +200,39 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       const r = seasonRange(startYear);
       const { error } = await sb.from('seasons').insert({ label: r.label, start_date: r.startDate, end_date: r.endDate });
       fail(error, 'Création de la saison');
+    },
+
+    async addDoc(category, file, title) {
+      const path = `${category.slug}/fiche/${crypto.randomUUID()}.${file.ext}`;
+      const up = await sb.storage.from(BUCKET).upload(path, file.blob, { contentType: file.contentType, cacheControl: '31536000', upsert: false });
+      fail(up.error, 'Envoi du document');
+      const sort = await nextSort('category_docs', [{ column: 'category_id', value: category.id }]);
+      const { error } = await sb.from('category_docs').insert({
+        category_id: category.id,
+        kind: file.kind,
+        file_path: path,
+        title: title || file.originalName.replace(/\.[^.]+$/, ''),
+        sort,
+      });
+      if (error) {
+        await sb.storage.from(BUCKET).remove([path]);
+        fail(error, 'Enregistrement du document');
+      }
+    },
+    async updateDocTitle(id, title) {
+      const { error } = await sb.from('category_docs').update({ title: title || null }).eq('id', id);
+      fail(error, 'Modification du titre');
+    },
+    async swapDocs(a, b) {
+      const r1 = await sb.from('category_docs').update({ sort: b.sort }).eq('id', a.id);
+      fail(r1.error, 'Réordonnancement');
+      const r2 = await sb.from('category_docs').update({ sort: a.sort }).eq('id', b.id);
+      fail(r2.error, 'Réordonnancement');
+    },
+    async deleteDoc(doc) {
+      const { error } = await sb.from('category_docs').delete().eq('id', doc.id);
+      fail(error, 'Suppression du document');
+      await sb.storage.from(BUCKET).remove([doc.file_path]);
     },
   };
 }

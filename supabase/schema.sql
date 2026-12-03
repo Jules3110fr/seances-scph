@@ -13,8 +13,10 @@ create table if not exists public.categories (
   sort      int  not null default 0,
   accent    text,                       -- couleur d'accent optionnelle, ex. '#E11D74'
   subtitle  text,                       -- libellé secondaire optionnel (ex. forme de jeu)
-  active    boolean not null default true
+  active    boolean not null default true,
+  info      text                        -- fiche : une caractéristique par ligne « Libellé : valeur »
 );
+alter table public.categories add column if not exists info text; -- (projets créés avant la fiche)
 
 create table if not exists public.seasons (
   id          uuid primary key default gen_random_uuid(),
@@ -45,6 +47,18 @@ create table if not exists public.sessions (
   created_at   timestamptz not null default now()
 );
 
+-- Documents joints à la fiche d'une catégorie (règlement, planning, fiche technique...).
+create table if not exists public.category_docs (
+  id           uuid primary key default gen_random_uuid(),
+  category_id  uuid not null references public.categories(id) on delete cascade,
+  kind         text not null check (kind in ('pdf', 'image')),
+  file_path    text not null,           -- chemin dans le bucket : categorie/fiche/uuid.ext
+  title        text,
+  sort         int  not null default 0,
+  created_at   timestamptz not null default now()
+);
+create index if not exists category_docs_cat_idx on public.category_docs (category_id);
+
 create index if not exists sessions_cat_week_idx on public.sessions (category_id, week_start);
 create index if not exists week_status_week_idx  on public.week_status (week_start);
 
@@ -74,20 +88,21 @@ grant execute on function public.is_admin() to anon, authenticated;
 -- Accès des rôles de l'API aux tables (les nouveaux projets Supabase ne le donnent plus
 -- automatiquement). Ce qui est réellement permis reste décidé par les règles RLS ci-dessous.
 grant usage on schema public to anon, authenticated;
-grant select on public.categories, public.seasons, public.week_status, public.sessions to anon, authenticated;
-grant insert, update, delete on public.categories, public.seasons, public.week_status, public.sessions to authenticated;
+grant select on public.categories, public.seasons, public.week_status, public.sessions, public.category_docs to anon, authenticated;
+grant insert, update, delete on public.categories, public.seasons, public.week_status, public.sessions, public.category_docs to authenticated;
 grant select on public.admins to authenticated;
 
 alter table public.categories  enable row level security;
 alter table public.seasons     enable row level security;
 alter table public.week_status enable row level security;
 alter table public.sessions    enable row level security;
+alter table public.category_docs enable row level security;
 alter table public.admins      enable row level security;
 
 do $$
 declare t text;
 begin
-  foreach t in array array['categories', 'seasons', 'week_status', 'sessions'] loop
+  foreach t in array array['categories', 'seasons', 'week_status', 'sessions', 'category_docs'] loop
     execute format('drop policy if exists "lecture publique" on public.%I', t);
     execute format('create policy "lecture publique" on public.%I for select to anon, authenticated using (true)', t);
 
@@ -135,14 +150,15 @@ create policy "sessions admin delete" on storage.objects
 -- ---------- 5. Données initiales ----------
 
 insert into public.categories (name, slug, sort, accent, subtitle, active) values
-  ('U11 Mixtes 1',  'u11-mixtes-1',  1, '#F59E0B', 'Mini-hand', true),
-  ('U11 Mixtes 2',  'u11-mixtes-2',  2, '#FB923C', 'Mini-hand', true),
-  ('U13 Féminines', 'u13-feminines', 3, '#E11D74', null,        true),
-  ('U13 Masculins', 'u13-masculins', 4, '#2563EB', null,        true),
-  ('U15 Féminines', 'u15-feminines', 5, '#C026D3', null,        true),
-  ('U15 Masculins', 'u15-masculins', 6, '#0EA5E9', null,        true),
-  ('U18 Féminines', 'u18-feminines', 7, '#7C3AED', null,        true),
-  ('U18 Masculins', 'u18-masculins', 8, '#0F766E', null,        true)
+  ('U9',             'u9',             1, '#F59E0B', 'Mini-hand',               true),
+  ('U13 Féminines',  'u13-feminines',  3, '#E11D74', null,                      true),
+  ('U13 Masculins',  'u13-masculins',  4, '#2563EB', null,                      true),
+  ('U15 Féminines',  'u15-feminines',  5, '#C026D3', null,                      true),
+  ('U15 Masculins',  'u15-masculins',  6, '#0EA5E9', null,                      true),
+  ('U18 Féminines',  'u18-feminines',  7, '#7C3AED', null,                      true),
+  ('U18 Masculins',  'u18-masculins',  8, '#0F766E', null,                      true),
+  ('Handfit',        'handfit',        9, '#16A34A', 'Hand santé et bien-être', true),
+  ('Prépa physique', 'prepa-physique', 10, '#DC2626', 'Préparation physique',   true)
 on conflict (slug) do nothing;
 
 insert into public.seasons (label, start_date, end_date) values

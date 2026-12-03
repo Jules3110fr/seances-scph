@@ -1,31 +1,87 @@
 import { useState } from 'preact/hooks';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import type { Session } from '../lib/types';
+import type { FileKind } from '../lib/types';
 import { downloadBlob, useFetchedFile } from '../lib/useBlob';
 import { PdfViewer } from './PdfViewer';
 import { Icon, Spinner } from './ui';
 import { MAX_ZOOM, MIN_ZOOM, ZoomPane } from './ZoomPane';
 
-export interface FileCardActions {
-  onRename: (s: Session) => void;
-  onReplace: (s: Session) => void;
-  onDelete: (s: Session) => void;
-  onMove: (s: Session, dir: -1 | 1) => void;
+/** Ce qu'il faut pour afficher un fichier : séance de la semaine ou document de fiche. */
+export interface FileItem {
+  id: string;
+  kind: FileKind;
+  file_path: string;
+  title: string | null;
 }
 
-interface Props {
-  session: Session;
+export interface FileCardActions<T extends FileItem> {
+  onRename: (s: T) => void;
+  onReplace?: (s: T) => void;
+  onDelete: (s: T) => void;
+  onMove: (s: T, dir: -1 | 1) => void;
+}
+
+interface Props<T extends FileItem> {
+  session: T;
   index: number;
   total: number;
   filenameBase: string;
-  onSwipe: (dir: -1 | 1) => void;
-  actions: FileCardActions;
+  onSwipe?: (dir: -1 | 1) => void;
+  actions: FileCardActions<T>;
   dimmed?: boolean;
+  /** Fichier replié par défaut (documents de fiche) : on l'ouvre d'un geste. */
+  collapsible?: boolean;
 }
 
-export function FileCard({ session, index, total, filenameBase, onSwipe, actions, dimmed }: Props) {
+export function FileCard<T extends FileItem>({ session, index, total, filenameBase, onSwipe, actions, dimmed, collapsible }: Props<T>) {
+  const [open, setOpen] = useState(!collapsible);
+  if (!open)
+    return (
+      <section class="file-card file-collapsed">
+        <button class="file-open" onClick={() => setOpen(true)}>
+          <span class="file-open-icon" aria-hidden="true">
+            <Icon name={session.kind === 'pdf' ? 'doc' : 'image'} size={24} />
+          </span>
+          <span class="file-open-text">
+            <strong>{session.title || (session.kind === 'pdf' ? 'Document PDF' : 'Image')}</strong>
+            <small>Toucher pour afficher</small>
+          </span>
+          <Icon name="down" />
+        </button>
+        <AdminFileTools session={session} index={index} total={total} actions={actions} />
+      </section>
+    );
+  return <OpenFileCard session={session} index={index} total={total} filenameBase={filenameBase} onSwipe={onSwipe} actions={actions} dimmed={dimmed} />;
+}
+
+function AdminFileTools<T extends FileItem>({ session, index, total, actions }: { session: T; index: number; total: number; actions: FileCardActions<T> }) {
   const auth = useAuth();
+  if (!auth.admin) return null;
+  return (
+    <div class="admin-tools" role="group" aria-label="Actions administrateur sur ce fichier">
+      <button class="btn btn-small" onClick={() => actions.onMove(session, -1)} disabled={index === 0} aria-label="Monter">
+        <Icon name="up" size={18} />
+      </button>
+      <button class="btn btn-small" onClick={() => actions.onMove(session, 1)} disabled={index === total - 1} aria-label="Descendre">
+        <Icon name="down" size={18} />
+      </button>
+      <button class="btn btn-small" onClick={() => actions.onRename(session)}>
+        <Icon name="edit" size={18} /> Titre
+      </button>
+      {actions.onReplace && (
+        <button class="btn btn-small" onClick={() => actions.onReplace!(session)}>
+          <Icon name="replace" size={18} /> Remplacer
+        </button>
+      )}
+      <button class="btn btn-small btn-danger" onClick={() => actions.onDelete(session)}>
+        <Icon name="trash" size={18} /> Supprimer
+      </button>
+    </div>
+  );
+}
+
+function OpenFileCard<T extends FileItem>({ session, index, total, filenameBase, onSwipe, actions, dimmed }: Props<T>) {
   const url = api.fileUrl(session.file_path);
   const file = useFetchedFile(url);
   const [zoom, setZoom] = useState(1);
@@ -61,25 +117,7 @@ export function FileCard({ session, index, total, filenameBase, onSwipe, actions
         </div>
       </div>
 
-      {auth.admin && (
-        <div class="admin-tools" role="group" aria-label="Actions administrateur sur ce fichier">
-          <button class="btn btn-small" onClick={() => actions.onMove(session, -1)} disabled={index === 0} aria-label="Monter">
-            <Icon name="up" size={18} />
-          </button>
-          <button class="btn btn-small" onClick={() => actions.onMove(session, 1)} disabled={index === total - 1} aria-label="Descendre">
-            <Icon name="down" size={18} />
-          </button>
-          <button class="btn btn-small" onClick={() => actions.onRename(session)}>
-            <Icon name="edit" size={18} /> Titre
-          </button>
-          <button class="btn btn-small" onClick={() => actions.onReplace(session)}>
-            <Icon name="replace" size={18} /> Remplacer
-          </button>
-          <button class="btn btn-small btn-danger" onClick={() => actions.onDelete(session)}>
-            <Icon name="trash" size={18} /> Supprimer
-          </button>
-        </div>
-      )}
+      <AdminFileTools session={session} index={index} total={total} actions={actions} />
 
       <div class="file-body">
         {file.loading && <Spinner label="Chargement du fichier…" />}

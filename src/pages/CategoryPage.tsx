@@ -6,7 +6,7 @@ import { absoluteUrl } from '../lib/router';
 import { shareLink } from '../lib/share';
 import { currentSeasonStartYear, focusWeek, formatRange, monthLabel, todayParis, weeksOfSeason, mondayOf } from '../lib/weeks';
 import type { WeekSummary } from '../lib/types';
-import { ErrorBox, Header, Icon, Link, Spinner } from '../components/ui';
+import { CategoryTabs, ErrorBox, Header, Icon, Link, Spinner } from '../components/ui';
 
 export function CategoryPage({ slug }: { slug: string }) {
   const auth = useAuth();
@@ -94,12 +94,14 @@ export function CategoryPage({ slug }: { slug: string }) {
         title={category.name}
         subtitle={category.subtitle ?? undefined}
         back="/"
+        accent={category.accent}
         right={
           <button class="icon-btn icon-btn-light" aria-label="Partager le lien de la catégorie" onClick={() => void shareLink(`${category.name} — séances`, absoluteUrl(`/c/${category.slug}`))}>
             <Icon name="share" />
           </button>
         }
       />
+      <CategoryTabs slug={category.slug} active="seances" />
       <div class="season-bar">
         <label for="season">Saison</label>
         <select id="season" value={year} onChange={(e) => setYear(Number((e.target as HTMLSelectElement).value))}>
@@ -113,6 +115,39 @@ export function CategoryPage({ slug }: { slug: string }) {
       </div>
       <main class="page page-list">
         {overview.error && <ErrorBox message={overview.error} onRetry={overview.reload} />}
+        {year === defaultYear && (() => {
+          const fs = data[focus.weekStart];
+          const fstate = fs?.isOff ? 'off' : fs && fs.fileCount > 0 ? 'ok' : 'empty';
+          const fw = weeks.find((w) => w.weekStart === focus.weekStart);
+          return (
+            <Link to={`/c/${category.slug}/s/${focus.weekStart}`} class={`focus-card focus-${fstate}`}>
+              <span class="focus-icon" aria-hidden="true">
+                <Icon name={fstate === 'off' ? 'off' : fstate === 'ok' ? 'doc' : 'calendar'} size={28} />
+              </span>
+              <span class="focus-text">
+                <small>{focus.isCurrent ? 'Séance de cette semaine' : 'Prochaine séance'}{fw ? ` · semaine ${fw.index}` : ''}</small>
+                <strong>{formatRange(focus.weekStart)}</strong>
+                <span>
+                  {overview.loading
+                    ? 'Chargement…'
+                    : fstate === 'ok'
+                      ? `${fs!.fileCount} fichier${fs!.fileCount > 1 ? 's' : ''} à consulter`
+                      : fstate === 'off'
+                        ? 'Pas d’entraînement cette semaine'
+                        : auth.admin
+                          ? 'Pas encore publiée : touche pour ajouter la séance'
+                          : 'Pas encore publiée'}
+                </span>
+              </span>
+              <Icon name="arrow" />
+            </Link>
+          );
+        })()}
+        <ul class="legend" aria-label="Légende">
+          <li><span class="legend-dot legend-ok" /> Séance en ligne</li>
+          <li><span class="legend-dot legend-now" /> Semaine en cours</li>
+          <li><span class="legend-dot legend-off" /> Pas d’entraînement</li>
+        </ul>
         <div class="week-list">
           {months.map(([monthKey, list]) => (
             <section key={monthKey} class="month-group" aria-label={monthLabel(monthKey)}>
