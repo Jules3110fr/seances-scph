@@ -22,6 +22,7 @@ const uid = () => crypto.randomUUID();
 // [nom, libellé secondaire, couleur, fiche (exemple fictif de la démo)]
 const SEED_CATEGORIES: [string, string | null, string | null, string | null][] = [
   ['U9', 'Mini-hand', '#F59E0B', 'Âge : 7 et 8 ans\nFormat de jeu : mini-hand\nEntraînement : mercredi 14 h à 15 h 30\nÉducateur : à compléter'],
+  ['U11', null, '#FB923C', null],
   ['U13 Féminines', 'Hand à 7 adapté', '#E11D74', 'Âge : 11 et 12 ans\nBallon : taille 1\nEntraînements : mardi et jeudi 18 h\nÉducateur : à compléter'],
   ['U13 Masculins', 'Hand à 7 adapté', '#2563EB', null],
   ['U15 Féminines', null, '#C026D3', null],

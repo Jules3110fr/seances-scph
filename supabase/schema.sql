@@ -151,6 +151,7 @@ create policy "sessions admin delete" on storage.objects
 
 insert into public.categories (name, slug, sort, accent, subtitle, active) values
   ('U9',             'u9',             1, '#F59E0B', 'Mini-hand',               true),
+  ('U11',            'u11',            2, '#FB923C', null,                      true),
   ('U13 Féminines',  'u13-feminines',  3, '#E11D74', null,                      true),
   ('U13 Masculins',  'u13-masculins',  4, '#2563EB', null,                      true),
   ('U15 Féminines',  'u15-feminines',  5, '#C026D3', null,                      true),
