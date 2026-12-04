@@ -38,13 +38,13 @@ export function FileCard<T extends FileItem>({ session, index, total, filenameBa
   const [open, setOpen] = useState(!collapsible);
   if (!open)
     return (
-      <section class="file-card file-collapsed">
+      <section class="file-card file-collapsed" id={`file-${session.id}`}>
         <button class="file-open" onClick={() => setOpen(true)}>
           <span class="file-open-icon" aria-hidden="true">
             <Icon name={session.kind === 'pdf' ? 'doc' : 'image'} size={24} />
           </span>
           <span class="file-open-text">
-            <strong>{session.title || (session.kind === 'pdf' ? 'Document PDF' : 'Image')}</strong>
+            <strong>{session.title || (total > 1 ? `Fichier ${index + 1}` : session.kind === 'pdf' ? 'Document PDF' : 'Image')}</strong>
             <small>Toucher pour afficher</small>
           </span>
           <Icon name="down" />
@@ -91,7 +91,7 @@ function OpenFileCard<T extends FileItem>({ session, index, total, filenameBase,
   const step = (d: number) => setZoom((z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round((z + d) * 10) / 10)));
 
   return (
-    <section class={`file-card${dimmed ? ' file-dimmed' : ''}`} aria-label={label}>
+    <section class={`file-card${dimmed ? ' file-dimmed' : ''}`} aria-label={label} id={`file-${session.id}`}>
       <div class="file-bar">
         <h2 class="file-title">
           <Icon name={session.kind === 'pdf' ? 'doc' : 'image'} size={18} /> {label}

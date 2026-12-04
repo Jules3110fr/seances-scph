@@ -11,7 +11,7 @@ function StatusPill({ summary }: { summary?: WeekSummary }) {
   if (summary && summary.fileCount > 0)
     return (
       <span class="pill pill-ok">
-        <Icon name="check" size={14} /> Séance dispo
+        <Icon name="check" size={14} /> {summary.fileCount > 1 ? `${summary.fileCount} fichiers dispo` : 'Séance dispo'}
       </span>
     );
   return <span class="pill pill-empty">Pas encore publiée</span>;

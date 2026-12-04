@@ -80,7 +80,7 @@ function Menu() {
           </li>
           <li class="guide-step" style={{ '--i': 2 }}>
             <span class="guide-num" aria-hidden="true">3</span>
-            <span class="guide-body"><strong>« Ajouter un fichier » ou « Photo »</strong><span>C’est en ligne aussitôt. Partage ensuite le lien avec l’icône de partage.</span></span>
+            <span class="guide-body"><strong>« Ajouter des PDF » ou « Photo »</strong><span>Choisis un ou plusieurs fichiers, donne un titre à chacun, puis « Publier ». Partage ensuite le lien avec l’icône de partage.</span></span>
           </li>
         </ol>
         <p class="small muted">Les caractéristiques et documents d’une équipe se gèrent dans son onglet « Fiche catégorie ».</p>

@@ -9,6 +9,7 @@ import type { Session } from '../lib/types';
 import { prepareFile } from '../lib/upload';
 import { ISO_RE, formatRange, mondayOf, slugify, weekInfo, weeksOfSeason } from '../lib/weeks';
 import { FileCard } from '../components/FileCard';
+import { UploadPanel } from '../components/UploadPanel';
 import { ErrorBox, GuideCard, Header, Icon, Link, Spinner } from '../components/ui';
 import { useGuide } from '../lib/guide';
 
@@ -32,8 +33,6 @@ export function WeekPage({ slug, week }: { slug: string; week: string }) {
 
   const [busy, setBusy] = useState(false);
   const [applyAll, setApplyAll] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const cameraInput = useRef<HTMLInputElement>(null);
   const replaceInput = useRef<HTMLInputElement>(null);
   const replaceTarget = useRef<Session | null>(null);
 
@@ -91,12 +90,14 @@ export function WeekPage({ slug, week }: { slug: string; week: string }) {
     }
   };
 
-  const addFiles = (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    const list = Array.from(files);
-    void run(async () => {
-      for (const f of list) await api.addSession(category, weekStart, await prepareFile(f), null);
-    }, list.length > 1 ? `${list.length} fichiers ajoutés` : 'Fichier ajouté');
+  const uploadSession = async (f: File, title: string | null) => {
+    await api.addSession(category, weekStart, await prepareFile(f), title);
+  };
+  const openFile = (id: string) => {
+    const el = document.getElementById(`file-${id}`);
+    if (!el) return;
+    (el.querySelector('.file-open') as HTMLButtonElement | null)?.click();
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const toggleOff = () => {
@@ -167,16 +168,11 @@ export function WeekPage({ slug, week }: { slug: string; week: string }) {
             <h2>Mode admin</h2>
             <p class="small muted admin-help">
               {sessions.length === 0 && !isOff
-                ? '① Touche « Ajouter un fichier » (PDF ou image) ou « Photo » pour photographier une fiche papier. ② C’est publié aussitôt pour tous les éducateurs.'
-                : 'Ajoute d’autres fichiers, ou utilise les boutons sous chaque fichier pour le renommer, le remplacer ou le supprimer.'}
+                ? '① Touche « Ajouter des PDF » (tu peux en choisir plusieurs) ou « Photo ». ② Donne un titre à chaque fichier. ③ Publie : c’est visible aussitôt par tous les éducateurs.'
+                : 'Tu peux ajouter d’autres fichiers à cette semaine (chacun avec son titre), ou utiliser les boutons sous chaque fichier pour le renommer, le remplacer ou le supprimer.'}
             </p>
+            <UploadPanel upload={uploadSession} onDone={data.reload} />
             <div class="admin-actions">
-              <button class="btn btn-primary" disabled={busy} onClick={() => fileInput.current?.click()}>
-                <Icon name="upload" size={20} /> Ajouter un fichier
-              </button>
-              <button class="btn" disabled={busy} onClick={() => cameraInput.current?.click()}>
-                <Icon name="camera" size={20} /> Photo
-              </button>
               <button class={`btn ${isOff ? 'btn-accent' : ''}`} disabled={busy} onClick={toggleOff}>
                 <Icon name="off" size={20} /> {isOff ? 'Retirer « Off »' : 'Marquer « Off »'}
               </button>
@@ -186,8 +182,6 @@ export function WeekPage({ slug, week }: { slug: string; week: string }) {
               Appliquer à toutes les catégories (ex. vacances)
             </label>
             {busy && <Spinner label="Envoi en cours…" />}
-            <input ref={fileInput} type="file" accept="application/pdf,image/*" multiple hidden onChange={(e) => { addFiles((e.target as HTMLInputElement).files); (e.target as HTMLInputElement).value = ''; }} />
-            <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { addFiles((e.target as HTMLInputElement).files); (e.target as HTMLInputElement).value = ''; }} />
             <input
               ref={replaceInput}
               type="file"
@@ -223,9 +217,28 @@ export function WeekPage({ slug, week }: { slug: string; week: string }) {
           </div>
         )}
 
+        {!data.error && (!isOff || auth.admin) && sessions.length > 1 && (
+          <nav class="file-summary" aria-label="Fichiers de la semaine">
+            <p class="file-summary-head">
+              <Icon name="list" size={18} /> <strong>{sessions.length} fichiers</strong> cette semaine
+            </p>
+            <ol>
+              {sessions.map((s, i) => (
+                <li key={s.id}>
+                  <button onClick={() => openFile(s.id)}>
+                    <span class="file-summary-num">{i + 1}</span>
+                    <span class="file-summary-title">{s.title || `Fichier ${i + 1}`}</span>
+                    <Icon name={s.kind === 'pdf' ? 'doc' : 'image'} size={18} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+
         {!data.error && (!isOff || auth.admin) &&
           sessions.map((s, i) => (
-            <FileCard key={s.id} session={s} index={i} total={sessions.length} filenameBase={filenameBase} onSwipe={onSwipe} actions={actions} dimmed={isOff} />
+            <FileCard key={s.id} session={s} index={i} total={sessions.length} filenameBase={filenameBase} onSwipe={onSwipe} actions={actions} dimmed={isOff} collapsible={i > 0} />
           ))}
 
         <p class="muted center small swipe-hint">

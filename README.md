@@ -152,7 +152,7 @@ Remarque : GitHub désactive les tâches planifiées d'un dépôt public sans au
 ## 7. Utiliser l'application au quotidien (admin)
 
 1. Ouvre `ADRESSE-DU-SITE/admin` (il n'y a volontairement aucun lien de connexion visible pour les lecteurs). Connecte-toi avec ton e-mail et ton mot de passe. Ajoute cette page à tes favoris.
-2. **Publier une séance** : accueil > ta catégorie > la semaine > **Ajouter un fichier** (PDF ou image depuis le téléphone) ou **Photo** (appareil photo). C'est publié dès l'envoi.
+2. **Publier une séance** : accueil > ta catégorie > la semaine > **Ajouter des PDF** (un ou plusieurs PDF/images depuis le téléphone) ou **Photo** (appareil photo). Chaque fichier reçoit un titre (proposé d'après son nom, modifiable), puis **Publier**. Une semaine peut contenir plusieurs fichiers : les éducateurs voient un sommaire avec leurs titres.
    - PDF : 20 Mo maximum. Images : 10 Mo maximum ; elles sont automatiquement réduites (2000 px) pour économiser l'espace gratuit.
    - Sur chaque fichier : monter/descendre, **Titre**, **Remplacer**, **Supprimer**.
 3. **Semaine sans entraînement** : ouvre la semaine > **Marquer « Off »**. Coche « Appliquer à toutes les catégories » pour les vacances. Les lecteurs voient aussitôt « Pas d'entraînement cette semaine ».

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { api } from '../lib/api';
 import { useAsync } from '../lib/async';
 import { useAuth } from '../lib/auth';
@@ -9,6 +9,7 @@ import type { Category, CategoryDoc } from '../lib/types';
 import { prepareFile } from '../lib/upload';
 import { slugify } from '../lib/weeks';
 import { FileCard } from '../components/FileCard';
+import { UploadPanel } from '../components/UploadPanel';
 import { CategoryTabs, ErrorBox, Header, Icon, Link, Spinner } from '../components/ui';
 
 type InfoLine = { label: string; value: string } | { text: string };
@@ -108,7 +109,6 @@ export function CategoryInfo({ slug }: { slug: string }) {
   const docs = useAsync(async () => (category ? api.listDocs(category.id) : ([] as CategoryDoc[])), [category?.id]);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (category) document.title = `${category.name} — fiche catégorie`;
@@ -140,12 +140,8 @@ export function CategoryInfo({ slug }: { slug: string }) {
       setBusy(false);
     }
   };
-  const addFiles = (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    const arr = Array.from(files);
-    void run(async () => {
-      for (const f of arr) await api.addDoc(category, await prepareFile(f), null);
-    }, arr.length > 1 ? `${arr.length} documents ajoutés` : 'Document ajouté');
+  const uploadDoc = async (f: File, title: string | null) => {
+    await api.addDoc(category, await prepareFile(f), title);
   };
   const actions = {
     onRename: (d: CategoryDoc) => {
@@ -219,22 +215,9 @@ export function CategoryInfo({ slug }: { slug: string }) {
           {auth.admin && (
             <section class="admin-panel" aria-label="Ajouter des documents">
               <h2>Mode admin</h2>
-              <p class="small muted">Règlement, planning, fiche technique… en PDF ou en image. Ils sont visibles par tous les éducateurs.</p>
-              <button class="btn btn-primary" disabled={busy} onClick={() => fileInput.current?.click()}>
-                <Icon name="upload" size={20} /> Ajouter un document
-              </button>
-              {busy && <Spinner label="Envoi en cours…" />}
-              <input
-                ref={fileInput}
-                type="file"
-                accept="application/pdf,image/*"
-                multiple
-                hidden
-                onChange={(e) => {
-                  addFiles((e.target as HTMLInputElement).files);
-                  (e.target as HTMLInputElement).value = '';
-                }}
-              />
+              <p class="small muted">Règlement, planning, fiche technique… en PDF ou en image, chacun avec son titre. Ils sont visibles par tous les éducateurs.</p>
+              <UploadPanel upload={uploadDoc} onDone={docs.reload} camera={false} addLabel="Ajouter des documents" titlePlaceholder="Ex. : Règlement U13, Planning des matchs…" />
+              {busy && <Spinner label="Mise à jour…" />}
             </section>
           )}
           {docs.loading && <Spinner />}

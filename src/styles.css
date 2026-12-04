@@ -252,6 +252,36 @@ button { cursor: pointer; }
 .admin-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .admin-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; background: var(--violet-light); }
 
+/* ----- Envoi de fichiers avec titre ----- */
+.upload-box { margin: 4px 0 12px; padding: 12px; border-radius: var(--radius); background: var(--violet-light); animation: rise .35s var(--ease) both; }
+.upload-help { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-weight: 600; color: var(--violet-deep); }
+.upload-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: up; }
+.upload-item { background: var(--white); border-radius: 12px; padding: 10px; box-shadow: var(--shadow); border-left: 4px solid var(--violet); counter-increment: up; animation: rise .3s var(--ease) both; }
+.upload-item.upload-sending { border-left-color: var(--accent); opacity: .8; }
+.upload-item.upload-error { border-left-color: #c0392b; }
+.upload-file { display: flex; align-items: center; gap: 6px; }
+.upload-icon { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--violet-light); color: var(--violet); flex: none; }
+.upload-icon::after { content: counter(up); position: absolute; top: -6px; left: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--violet); color: #fff; font-size: .7rem; font-weight: 800; display: grid; place-items: center; }
+.upload-name { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: .85rem; color: var(--off-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upload-name small { font-size: .75rem; }
+.upload-file .icon-btn { width: 34px; height: 34px; }
+.upload-title { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.upload-title span { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--violet); }
+.upload-title input { width: 100%; font-size: 1rem; padding: 10px 12px; border: 2px solid #d9cfdc; border-radius: 10px; background: #fff; color: var(--text); }
+.upload-title input:focus { outline: none; border-color: var(--violet); box-shadow: 0 0 0 3px rgba(102, 48, 110, .18); }
+.upload-state { display: block; margin-top: 6px; color: var(--violet); font-weight: 600; }
+.upload-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ----- Sommaire quand une semaine a plusieurs fichiers ----- */
+.file-summary { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px; margin-bottom: 14px; border-top: 4px solid var(--accent-cat, var(--violet)); animation: rise .4s var(--ease) both; }
+.file-summary-head { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--violet-deep); }
+.file-summary ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.file-summary button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 8px 10px; border: 0; border-radius: 10px; background: var(--violet-light); color: var(--violet); text-align: left; cursor: pointer; transition: transform .15s var(--ease), background .15s; }
+.file-summary button:hover { background: #ece0ee; transform: translateX(3px); }
+.file-summary-num { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--violet); color: #fff; font-weight: 800; font-size: .8rem; flex: none; }
+.file-summary-title { flex: 1; min-width: 0; font-weight: 600; color: var(--violet-deep); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-card { scroll-margin-top: 90px; }
+
 /* ----- Messages ----- */
 .notice { background: var(--white); border-radius: var(--radius); padding: 20px 16px; text-align: center; box-shadow: var(--shadow); margin: 12px 0; animation: rise .4s var(--ease) both; }
 .notice h2 { color: var(--violet-deep); margin: 8px 0 6px; font-size: 1.2rem; }
